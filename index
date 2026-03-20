@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Home Menu</title>
+    <style>
+        :root {
+            --bg: #fdf6e3;
+            --pastel-green: #d4edda;
+            --pastel-red: #f8d7da;
+            --pastel-blue: #d1ecf1;
+            --pastel-yellow: #fff3cd;
+            --text-dark: #2c3e50;
+            --card-bg: #ffffff;
+        }
+
+        * { box-sizing: border-box; font-family: 'Sarabun', Tahoma, sans-serif; }
+        
+        body {
+            background-color: var(--bg);
+            color: var(--text-dark);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+        }
+
+        h2 { margin: 0 0 15px 0; font-size: 1.5rem; text-align: center; }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+
+        /* --- Inventory Section --- */
+        .inventory-list { display: flex; flex-direction: column; gap: 15px; }
+        .item-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 15px;
+            font-size: 1.2rem;
+        }
+        .item-name { font-weight: bold; }
+        .item-controls { display: flex; align-items: center; gap: 15px; }
+        .btn-circle {
+            width: 45px; height: 45px;
+            border-radius: 50%; border: none;
+            font-size: 1.5rem; font-weight: bold;
+            cursor: pointer; transition: 0.1s;
+        }
+        .btn-minus { background-color: var(--pastel-red); color: #721c24; }
+        .btn-plus { background-color: var(--pastel-green); color: #155724; }
+        .btn-circle:active { transform: scale(0.9); }
+
+        /* --- Recipe Generator --- */
+        .recipe-card { background-color: var(--pastel-yellow); border: 2px solid #ffeeba; }
+        .btn-huge {
+            width: 100%; padding: 20px;
+            border-radius: 15px; border: none;
+            background-color: #ffb037; color: white;
+            font-size: 1.8rem; font-weight: bold;
+            cursor: pointer; box-shadow: 0 4px 0 #e08e0b;
+            margin-bottom: 20px; transition: 0.1s;
+        }
+        .btn-huge:active { transform: translateY(4px); box-shadow: none; }
+        
+        #suggested-menu {
+            text-align: center; display: none;
+            background: white; padding: 20px; border-radius: 15px;
+        }
+        .menu-title { font-size: 1.8rem; font-weight: bold; color: #d35400; margin-bottom: 10px; }
+        .req-list { font-size: 1.1rem; color: #555; margin-bottom: 20px; }
+        .btn-confirm {
+            background-color: var(--pastel-green); color: #155724;
+            border: 2px solid #c3e6cb; width: 100%; padding: 15px;
+            font-size: 1.4rem; font-weight: bold; border-radius: 12px; cursor: pointer;
+        }
+
+        /* --- History Section --- */
+        .history-card { background-color: var(--pastel-blue); }
+        .nutrition-summary {
+            display: flex; justify-content: space-around;
+            background: white; padding: 15px; border-radius: 15px; margin-bottom: 15px;
+            font-size: 1.1rem; font-weight: bold; text-align: center;
+        }
+        .macro span { display: block; font-size: 1.4rem; color: #2980b9; }
+        .history-list { font-size: 1.1rem; background: white; border-radius: 15px; overflow: hidden; }
+        .history-item { padding: 12px 15px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between;}
+        .history-item:last-child { border-bottom: none; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="card">
+        <h2>🛒 วัตถุดิบในตู้เย็น</h2>
+        <div class="inventory-list" id="inventory-container">
+            </div>
+    </div>
+
+    <div class="card recipe-card">
+        <button class="btn-huge" onclick="suggestMenu()">🤔 วันนี้กินอะไรดี?</button>
+        <div id="suggested-menu">
+            <div class="menu-title" id="menu-name">ไข่เจียวหมูสับ</div>
+            <div class="req-list" id="menu-reqs">ใช้วัตถุดิบ: ไข่ (2 ฟอง), หมูสับ (50 กรัม)</div>
+            <button class="btn-confirm" onclick="cookMenu()">✅ ทำเมนูนี้แล้ว (ตัดสต็อก)</button>
+        </div>
+    </div>
+
+    <div class="card history-card">
+        <h2>📊 ประวัติและโภชนาการวันนี้</h2>
+        <div class="nutrition-summary">
+            <div class="macro">คาร์บ<span id="total-carb">0g</span></div>
+            <div class="macro">โปรตีน<span id="total-prot">0g</span></div>
+            <div class="macro">ไขมัน<span id="total-fat">0g</span></div>
+        </div>
+        <div class="history-list" id="history-container">
+            </div>
+    </div>
+</div>
+
+<script>
+    // --- 1. Data Setup (สามารถนำลิงก์ CSV มาผูกแทนที่ตรงนี้ได้ในอนาคต) ---
+    const defaultInventory = [
+        { id: 'egg', name: 'ไข่ไก่', amount: 10, unit: 'ฟอง' },
+        { id: 'pork', name: 'หมูสับ', amount: 300, unit: 'กรัม' },
+        { id: 'rice', name: 'ข้าวสวย', amount: 500, unit: 'กรัม' },
+        { id: 'basil', name: 'ใบกะเพรา', amount: 50, unit: 'กรัม' }
+    ];
+
+    const recipes = [
+        { 
+            id: 'm1', name: 'ไข่เจียวหมูสับราดข้าว', 
+            ingredients: [{ id: 'egg', req: 2 }, { id: 'pork', req: 50 }, { id: 'rice', req: 150 }],
+            carb: 45, protein: 20, fat: 15
+        },
+        { 
+            id: 'm2', name: 'ข้าวกะเพราหมูสับไข่ดาว', 
+            ingredients: [{ id: 'pork', req: 100 }, { id: 'basil', req: 10 }, { id: 'rice', req: 150 }, { id: 'egg', req: 1 }],
+            carb: 45, protein: 25, fat: 20
+        },
+        { 
+            id: 'm3', name: 'ข้าวไข่ดาว', 
+            ingredients: [{ id: 'egg', req: 2 }, { id: 'rice', req: 150 }],
+            carb: 45, protein: 12, fat: 10
+        }
+    ];
+
+    // --- 2. State Management (Local Storage) ---
+    let inventory = JSON.parse(localStorage.getItem('smart_inventory')) || defaultInventory;
+    let history = JSON.parse(localStorage.getItem('smart_history')) || [];
+    let currentSuggestedRecipe = null;
+
+    function saveData() {
+        localStorage.setItem('smart_inventory', JSON.stringify(inventory));
+        localStorage.setItem('smart_history', JSON.stringify(history));
+    }
+
+    // --- 3. UI Render Functions ---
+    function renderInventory() {
+        const container = document.getElementById('inventory-container');
+        container.innerHTML = '';
+        inventory.forEach(item => {
+            container.innerHTML += `
+                <div class="item-row">
+                    <div class="item-name">${item.name}</div>
+                    <div class="item-controls">
+                        <button class="btn-circle btn-minus" onclick="updateStock('${item.id}', -10)">-</button>
+                        <span><b style="font-size: 1.4rem;">${item.amount}</b> ${item.unit}</span>
+                        <button class="btn-circle btn-plus" onclick="updateStock('${item.id}', 10)">+</button>
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+    function renderHistory() {
+        const container = document.getElementById('history-container');
+        let totalCarb = 0, totalProt = 0, totalFat = 0;
+        
+        container.innerHTML = history.length === 0 ? '<div class="history-item">ยังไม่มีประวัติการทำอาหารวันนี้</div>' : '';
+        
+        history.forEach(h => {
+            totalCarb += h.carb; totalProt += h.protein; totalFat += h.fat;
+            container.innerHTML += `
+                <div class="history-item">
+                    <span>🍲 ${h.name}</span>
+                    <small style="color:#7f8c8d;">C:${h.carb} P:${h.protein} F:${h.fat}</small>
+                </div>
+            `;
+        });
+
+        document.getElementById('total-carb').innerText = totalCarb + 'g';
+        document.getElementById('total-prot').innerText = totalProt + 'g';
+        document.getElementById('total-fat').innerText = totalFat + 'g';
+    }
+
+    // --- 4. Logic Functions ---
+    function updateStock(id, change) {
+        let item = inventory.find(i => i.id === id);
+        if (item) {
+            item.amount += change;
+            if (item.amount < 0) item.amount = 0; // ป้องกันสต็อกติดลบ
+            saveData();
+            renderInventory();
+        }
+    }
+
+    function suggestMenu() {
+        // กรองเฉพาะเมนูที่สต็อกวัตถุดิบ "มีเพียงพอ"
+        const availableRecipes = recipes.filter(recipe => {
+            return recipe.ingredients.every(reqItem => {
+                const stockItem = inventory.find(i => i.id === reqItem.id);
+                return stockItem && stockItem.amount >= reqItem.req;
+            });
+        });
+
+        const menuDiv = document.getElementById('suggested-menu');
+        
+        if (availableRecipes.length === 0) {
+            alert('วัตถุดิบไม่พอทำเมนูไหนเลยครับ ลองไปซื้อของเพิ่ม หรือกดเพิ่มสต็อกด้านบนดูนะครับ!');
+            menuDiv.style.display = 'none';
+            return;
+        }
+
+        // สุ่มเมนูจากที่ทำได้
+        const randomIdx = Math.floor(Math.random() * availableRecipes.length);
+        currentSuggestedRecipe = availableRecipes[randomIdx];
+
+        // สร้างข้อความบอกว่าใช้อะไรบ้าง
+        const reqTexts = currentSuggestedRecipe.ingredients.map(reqItem => {
+            const stockName = inventory.find(i => i.id === reqItem.id).name;
+            const unit = inventory.find(i => i.id === reqItem.id).unit;
+            return `${stockName} ${reqItem.req} ${unit}`;
+        }).join(' / ');
+
+        document.getElementById('menu-name').innerText = currentSuggestedRecipe.name;
+        document.getElementById('menu-reqs').innerText = `ใช้วัตถุดิบ: ${reqTexts}`;
+        menuDiv.style.display = 'block';
+    }
+
+    function cookMenu() {
+        if (!currentSuggestedRecipe) return;
+
+        // 1. ตัดสต็อก
+        currentSuggestedRecipe.ingredients.forEach(reqItem => {
+            let stockItem = inventory.find(i => i.id === reqItem.id);
+            if (stockItem) stockItem.amount -= reqItem.req;
+        });
+
+        // 2. บันทึกประวัติ
+        history.push({
+            name: currentSuggestedRecipe.name,
+            carb: currentSuggestedRecipe.carb,
+            protein: currentSuggestedRecipe.protein,
+            fat: currentSuggestedRecipe.fat,
+            timestamp: new Date().getTime()
+        });
+
+        // 3. เซฟลงเครื่อง รีเฟรชหน้าจอ และซ่อนเมนู
+        saveData();
+        renderInventory();
+        renderHistory();
+        document.getElementById('suggested-menu').style.display = 'none';
+        currentSuggestedRecipe = null;
+        
+        alert('บันทึกและตัดสต็อกเรียบร้อยแล้วครับ! ทานให้อร่อยนะครับ');
+    }
+
+    // --- 5. Initial Load ---
+    renderInventory();
+    renderHistory();
+
+</script>
+</body>
+</html>
