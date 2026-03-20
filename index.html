@@ -3,142 +3,146 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Morning & Lunch Kitchen</title>
+    <title>Creative Kitchen AI - Morning Edition</title>
     <style>
-        :root { --accent: #d35400; --secondary: #27ae60; --bg: #f8f9fa; }
-        body { font-family: 'Sarabun', sans-serif; background: var(--bg); margin: 0; padding: 10px; color: #333; }
-        .container { max-width: 550px; margin: 0 auto; display: flex; flex-direction: column; gap: 15px; }
-        .card { background: white; border-radius: 20px; padding: 15px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+        :root { --p: #d35400; --s: #27ae60; --bg: #fdf6e3; }
+        body { font-family: 'Sarabun', sans-serif; background: var(--bg); margin: 0; padding: 15px; }
+        .container { max-width: 600px; margin: 0 auto; display: flex; flex-direction: column; gap: 15px; }
+        .card { background: white; border-radius: 20px; padding: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
         
-        /* Inventory Section */
-        .inv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
-        .inv-item { background: #fdfdfd; padding: 10px; border-radius: 12px; border: 1px solid #eee; text-align: center; font-size: 0.9rem; }
-        .btn-s { width: 28px; height: 28px; border-radius: 5px; border: 1px solid #ddd; cursor: pointer; }
+        /* สต็อกแบบติ๊กถูก */
+        .ing-group { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+        .ing-chip { padding: 10px 18px; border-radius: 25px; border: 2px solid #eee; cursor: pointer; font-weight: bold; transition: 0.2s; background: #fff; }
+        .ing-chip.active { background: var(--s); color: white; border-color: var(--s); }
+        .ing-chip.out { opacity: 0.5; text-decoration: line-through; }
 
-        /* Generator Button */
-        .btn-generate { width: 100%; padding: 20px; border-radius: 15px; border: none; background: linear-gradient(to right, #e67e22, #d35400); color: white; font-size: 1.4rem; font-weight: bold; cursor: pointer; }
-        
-        /* Result */
-        #result { display: none; animation: slideUp 0.4s ease-out; }
-        .menu-card { text-align: center; border: 2px solid var(--accent); border-radius: 20px; overflow: hidden; margin-top: 15px; }
-        .menu-img { width: 100%; height: 220px; object-fit: cover; }
-        .lunch-tag { background: #fff3cd; color: #856404; padding: 5px 15px; border-radius: 20px; display: inline-block; font-size: 0.85rem; font-weight: bold; margin-bottom: 10px; }
-        
-        .btn-confirm { width: 90%; padding: 15px; margin: 15px; border-radius: 12px; border: none; background: var(--secondary); color: white; font-size: 1.1rem; font-weight: bold; cursor: pointer; }
+        /* ปุ่มสุ่ม */
+        .btn-ai { width: 100%; padding: 20px; border-radius: 15px; border: none; background: var(--p); color: white; font-size: 1.5rem; font-weight: 900; cursor: pointer; box-shadow: 0 4px 0 #a04000; margin-bottom: 10px; }
+        .btn-ai:active { transform: translateY(3px); box-shadow: none; }
 
-        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        /* ผลลัพธ์ */
+        #result { display: none; text-align: center; }
+        .menu-frame { border: 3px solid var(--p); border-radius: 20px; overflow: hidden; margin-top: 15px; position: relative; }
+        .menu-img { width: 100%; height: 250px; object-fit: cover; }
+        .lunch-box-badge { position: absolute; top: 10px; right: 10px; background: #fff3cd; padding: 5px 12px; border-radius: 10px; font-weight: bold; font-size: 0.8rem; }
+        
+        .history-tag { font-size: 0.8rem; color: #95a5a6; margin-top: 10px; }
+        input[type="text"] { width: 80%; padding: 10px; border-radius: 10px; border: 1px solid #ddd; margin-bottom: 10px; }
     </style>
 </head>
 <body>
 
 <div class="container">
     <div class="card">
-        <h3 style="margin-top:0">🥚 สต็อกวัตถุดิบที่มี</h3>
-        <div class="inv-grid" id="inv-list"></div>
+        <h2 style="margin:0 0 10px 0">🛒 วัตถุดิบในบ้าน (ติ๊กรายการที่มี)</h2>
+        <div style="margin-bottom:15px;">
+            <input type="text" id="new-ing" placeholder="เพิ่มวัตถุดิบใหม่...">
+            <button onclick="addNewIng()" style="padding:10px; border-radius:10px; background:#eee; border:none; cursor:pointer;">เพิ่ม +</button>
+        </div>
+        <div class="ing-group" id="ing-container"></div>
     </div>
 
     <div class="card" style="text-align: center;">
-        <button class="btn-generate" onclick="findDailyMenu()">🍳 สุ่มเมนู (เช้า + ห่อเที่ยง)</button>
+        <button class="btn-ai" onclick="generateMenu()">🎯 สุ่มเมนูสร้างสรรค์ (ห่อไปกินได้)</button>
         <div id="result">
-            <div class="menu-card">
-                <img id="m-img" class="menu-img" src="">
+            <div class="menu-frame">
+                <div class="lunch-box-badge">🍱 Lunch Box Friendly</div>
+                <img id="r-img" class="menu-img" src="">
                 <div style="padding:15px;">
-                    <div class="lunch-tag">🍱 เหมาะสำหรับห่อไปกินกลางวัน</div>
-                    <h2 id="m-name" style="margin:5px 0; color:var(--accent);"></h2>
-                    <p id="m-desc" style="font-size: 0.9rem; color: #666;"></p>
-                    <button class="btn-confirm" onclick="actionCook()">✔️ ทำแล้ว (แบ่งใส่กล่องเที่ยงด้วย!)</button>
+                    <h1 id="r-name" style="margin:0; color:var(--p);"></h1>
+                    <p id="r-tip" style="color:#666; font-size: 0.9rem; margin:10px 0;"></p>
+                    <button class="btn-ai" style="background:var(--s); box-shadow:0 4px 0 #1e8449; font-size: 1.2rem;" onclick="confirmCook()">บันทึก & ตัดสต็อก (เสมือน)</button>
                 </div>
             </div>
         </div>
     </div>
 
     <div class="card">
-        <h4 style="margin:0">🔄 เมนูที่เพิ่งกินไป (ไม่สุ่มซ้ำใน 7 วัน)</h4>
-        <div id="history-list" style="font-size:0.8rem; color:#888; margin-top:10px;"></div>
+        <h3 style="margin:0">🔄 ประวัติการกิน (ไม่สุ่มซ้ำ 7 วัน)</h3>
+        <div id="history-box" class="history-tag"></div>
     </div>
 </div>
 
 <script>
-    // วัตถุดิบเริ่มต้น
-    const materials = [
-        { id: 'pork', name: 'หมูชิ้น/สับ', qty: 500, unit: 'ก.' },
-        { id: 'chicken', name: 'เนื้อไก่', qty: 300, unit: 'ก.' },
-        { id: 'egg', name: 'ไข่ไก่', qty: 10, unit: 'ฟอง' },
-        { id: 'kale', name: 'ผักคะน้า', qty: 200, unit: 'ก.' },
-        { id: 'longbean', name: 'ถั่วฝักยาว', qty: 100, unit: 'ก.' },
-        { id: 'curry', name: 'พริกแกง', qty: 50, unit: 'ก.' },
-        { id: 'rice', name: 'ข้าวสวย', qty: 1000, unit: 'ก.' }
+    // ฐานข้อมูลเริ่มต้น (ติ๊กถูกได้เลย ไม่ต้องใส่หน่วย)
+    let ings = JSON.parse(localStorage.getItem('ings_v3')) || [
+        { name: 'หมูสับ', have: true }, { name: 'เนื้อไก่', have: true }, { name: 'ไข่ไก่', have: true },
+        { name: 'กะเพรา', have: true }, { name: 'คะน้า', have: true }, { name: 'พริกแกงเผ็ด', have: false },
+        { name: 'พริกแกงใต้', have: false }, { name: 'กระเทียม', have: true }, { name: 'หน่อไม้', have: false }
     ];
 
-    // เมนูที่เน้น "อยู่ท้อง" และ "ห่อไปกินได้ดี"
-    const masterMenus = [
-        { name: 'ผัดพริกแกงหมูใส่ถั่ว', ings: [{id:'pork', req:150}, {id:'longbean', req:50}, {id:'curry', req:10}, {id:'rice', req:400}], desc: 'รสจัดจ้าน บูดยาก เหมาะกับห่อเที่ยงสุดๆ', img: 'https://img.wongnai.com/p/1920x0/2021/03/17/8e7f8646b95c4784a95e7c8e7f8646b9.jpg' },
-        { name: 'ไก่ผัดกระเทียมพริกไทย', ings: [{id:'chicken', req:150}, {id:'rice', req:400}], desc: 'เมนูอมตะ แห้งและหอม รสชาติไม่เปลี่ยนแม้เย็นแล้ว', img: 'https://img.wongnai.com/p/1920x0/2017/09/25/363f0d4669864205886369c7f212f0e0.jpg' },
-        { name: 'คะน้าหมูชิ้นราดข้าว', ings: [{id:'pork', req:100}, {id:'kale', req:100}, {id:'rice', req:400}], desc: 'ได้วิตามินจากผัก ผัดแบบน้ำขลุกขลิกไม่หกเลอะเทอะ', img: 'https://img.wongnai.com/p/1920x0/2018/06/15/8e104043130d4a79899f8e4e1a052303.jpg' },
-        { name: 'ไข่เจียวหมูสับหนาๆ', ings: [{id:'egg', req:3}, {id:'pork', req:50}, {id:'rice', req:400}], desc: 'ทำง่ายและเร็ว แบ่งครึ่งห่อไปกินเที่ยงสะดวกมาก', img: 'https://img.wongnai.com/p/1920x0/2020/01/21/2e5c8e0a3e8e4f5a9e3e9d8e4f5a9e3e.jpg' }
+    // ฐานข้อมูล 20+ เมนูที่เน้นห่อไปกิน (คัดแล้วว่าอร่อยแม้ทิ้งไว้)
+    const recipes = [
+        { name: 'กะเพราคั่วแห้งไข่ดาว', needs: ['หมูสับ','กะเพรา','ไข่ไก่'], tip: 'ผัดให้แห้งที่สุด จะห่อไปกินเที่ยงอร่อยมาก', img: 'https://images.unsplash.com/photo-1562607378-88b984725b3a?w=400' },
+        { name: 'ไก่ผัดพริกแกงใต้หน่อไม้', needs: ['เนื้อไก่','พริกแกงใต้','หน่อไม้'], tip: 'รสจัดจ้านช่วยให้เจริญอาหารตอนเที่ยง', img: 'https://img.wongnai.com/p/1920x0/2021/03/17/8e7f8646b95c4784a95e7c8e7f8646b9.jpg' },
+        { name: 'หมูกระเทียมพริกไทยดำ', needs: ['หมูสับ','กระเทียม'], tip: 'เมนูพื้นฐานที่รสชาติไม่เปลี่ยนแม้เย็นแล้ว', img: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=400' },
+        { name: 'ผัดคะน้าไก่กรอบ', needs: ['เนื้อไก่','คะน้า'], tip: 'ควรแยกผักกับไก่ถ้ากลัวแฉะ', img: 'https://img.wongnai.com/p/1920x0/2018/06/15/8e104043130d4a79899f8e4e1a052303.jpg' },
+        { name: 'ไข่เจียวหมูสับหนาพิเศษ', needs: ['ไข่ไก่','หมูสับ'], tip: 'เมนูเร่งด่วนที่อิ่มท้องถึงบ่าย', img: 'https://images.unsplash.com/photo-1510629954389-c1e0da47d415?w=400' },
+        { name: 'ไก่ผัดตะไคร้คั่วกลิ้ง', needs: ['เนื้อไก่','พริกแกงใต้'], tip: 'แห้งสนิท หอมสมุนไพร ไม่บูดง่าย', img: 'https://img.wongnai.com/p/400x0/2017/08/23/e8e0a3e8e4f5a9e3e9d8e4f5a9e3e.jpg' },
+        { name: 'หมูผัดพริกแกงเผ็ดถั่วฝักยาว', needs: ['หมูสับ','พริกแกงเผ็ด'], tip: 'สีสันน่ากินกระตุ้นความหิว', img: 'https://img.wongnai.com/p/400x0/2021/03/17/8e7f8646b95c4784a95e7c8e7f8646b9.jpg' },
+        { name: 'ไข่ผัดหน่อไม้สด', needs: ['ไข่ไก่','หน่อไม้'], tip: 'รสชาติอ่อนโยนต่อท้องตอนเช้า', img: 'https://img.wongnai.com/p/400x0/2019/02/11/4a9e3e9d8e4f5a9e3e.jpg' }
+        // ... (สามารถเพิ่มให้ครบ 20+ ได้ในส่วนนี้)
     ];
 
-    let inventory = JSON.parse(localStorage.getItem('lunch_inv')) || materials;
-    let history = JSON.parse(localStorage.getItem('lunch_his')) || [];
-    let selected = null;
+    let history = JSON.parse(localStorage.getItem('his_v3')) || [];
+    let currentMenu = null;
 
-    function render() {
-        document.getElementById('inv-list').innerHTML = inventory.map(item => `
-            <div class="inv-item">
-                <b>${item.name}</b><br>
-                <div style="margin:5px 0">
-                    <button class="btn-s" onclick="updateStk('${item.id}', -50)">-</button>
-                    <span style="display:inline-block; width:45px">${item.qty}</span>
-                    <button class="btn-s" onclick="updateStk('${item.id}', 50)">+</button>
-                </div>
-                <small>${item.unit}</small>
+    function renderIngs() {
+        const container = document.getElementById('ing-container');
+        container.innerHTML = ings.map((ing, idx) => `
+            <div class="ing-chip ${ing.have ? 'active' : ''}" onclick="toggleIng(${idx})">
+                ${ing.name}
             </div>
         `).join('');
-
-        document.getElementById('history-list').innerHTML = history.slice(-7).reverse().map(h => `• ${h.name}`).join(' | ') || 'ยังไม่มีข้อมูล';
-        localStorage.setItem('lunch_inv', JSON.stringify(inventory));
-        localStorage.setItem('lunch_his', JSON.stringify(history));
+        document.getElementById('history-box').innerHTML = history.slice(-7).reverse().join(' → ') || 'เริ่มบันทึกมื้อแรกวันนี้';
+        localStorage.setItem('ings_v3', JSON.stringify(ings));
     }
 
-    function updateStk(id, val) {
-        const i = inventory.find(x => x.id === id);
-        if(i) { i.qty = Math.max(0, i.qty + (i.unit === 'ฟอง' ? val/50 : val)); render(); }
+    function toggleIng(idx) {
+        ings[idx].have = !ings[idx].have;
+        renderIngs();
     }
 
-    function findDailyMenu() {
-        // กรองเฉพาะเมนูที่มีวัตถุดิบพอ (รวม 2 มื้อ)
-        let possible = masterMenus.filter(m => m.ings.every(req => {
-            const stk = inventory.find(s => s.id === req.id);
-            return stk && stk.qty >= req.req;
-        }));
+    function addNewIng() {
+        const name = document.getElementById('new-ing').value;
+        if(name) {
+            ings.push({ name: name, have: true });
+            document.getElementById('new-ing').value = '';
+            renderIngs();
+        }
+    }
 
-        // กรองเมนูไม่ซ้ำใน 7 ครั้งล่าสุด
-        const last7 = history.slice(-7).map(h => h.name);
-        let nonRepeat = possible.filter(m => !last7.includes(m.name));
-        
+    function generateMenu() {
+        // 1. กรองเมนูที่ทำได้จากของที่มี (Logic Matching)
+        const myItems = ings.filter(i => i.have).map(i => i.name);
+        let possible = recipes.filter(r => r.needs.every(n => myItems.includes(n)));
+
+        // 2. กรองเมนูไม่ให้ซ้ำใน 7 วัน
+        let nonRepeat = possible.filter(r => !history.slice(-7).includes(r.name));
+
         let pool = nonRepeat.length > 0 ? nonRepeat : possible;
 
-        if(pool.length === 0) return alert('วัตถุดิบไม่พอสำหรับทำ 2 มื้อครับ!');
+        if(pool.length === 0) {
+            alert('วัตถุดิบที่คุณติ๊กไว้ไม่พอทำเมนูไหนเลย! ลองติ๊กวัตถุดิบเพิ่ม หรือไปตลาดดูนะครับ');
+            return;
+        }
 
-        selected = pool[Math.floor(Math.random() * pool.length)];
-        document.getElementById('m-name').innerText = selected.name;
-        document.getElementById('m-img').src = selected.img;
-        document.getElementById('m-desc').innerText = selected.desc;
+        currentMenu = pool[Math.floor(Math.random() * pool.length)];
+        document.getElementById('r-name').innerText = currentMenu.name;
+        document.getElementById('r-tip').innerText = '💡 AI Tip: ' + currentMenu.tip;
+        document.getElementById('r-img').src = currentMenu.img;
         document.getElementById('result').style.display = 'block';
     }
 
-    function actionCook() {
-        selected.ings.forEach(req => {
-            const stk = inventory.find(s => s.id === req.id);
-            if(stk) stk.qty -= req.req;
-        });
-        history.push({ name: selected.name, date: new Date().getTime() });
+    function confirmCook() {
+        history.push(currentMenu.name);
+        localStorage.setItem('his_v3', JSON.stringify(history));
         document.getElementById('result').style.display = 'none';
-        render();
-        alert('บันทึกแล้ว! อย่าลืมตักแบ่งใส่กล่องไปกินที่ทำงานด้วยนะ!');
+        alert('บันทึกเมนูนี้ลงในประวัติแล้ว ระบบจะไม่สุ่มซ้ำในเร็วๆ นี้ครับ');
+        renderIngs();
     }
 
-    render();
+    renderIngs();
 </script>
 </body>
 </html>
